@@ -222,7 +222,7 @@ class MeterDeviceViewSet(viewsets.ModelViewSet):
         """Get all available meter models (predefined + custom)"""
         available_models = MeterDevice.get_available_meter_models()
         predefined_models = MeterDevice.get_predefined_choices()
-        
+
         return Response({
             'predefined': predefined_models,
             'custom': [model for model in available_models if model not in predefined_models],

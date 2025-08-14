@@ -81,21 +81,21 @@ class MeterDeviceAdmin(admin.ModelAdmin):
         # Get all available meter models
         available_models = MeterDevice.get_available_meter_models()
         predefined_models = MeterDevice.get_predefined_choices()
-        
+
         context['available_models'] = available_models
         context['predefined_models'] = predefined_models
-        
+
         # Add datalist HTML to the form
         extra_context = {
             'meter_models_datalist': mark_safe(
                 '<datalist id="meter_models_list">' +
-                ''.join([f'<option value="{model[0]}">{model[1]}</option>' 
+                ''.join([f'<option value="{model[0]}">{model[1]}</option>'
                         for model in available_models]) +
                 '</datalist>'
             )
         }
         context.update(extra_context)
-        
+
         return super().render_change_form(request, context, *args, **kwargs)
 
     actions = ['activate_meters', 'deactivate_meters']

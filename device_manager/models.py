@@ -48,7 +48,7 @@ class MeterDevice(models.Model):
     meter_name = models.CharField(max_length=100)
     meter_address = models.PositiveIntegerField()
     meter_model = models.CharField(
-        max_length=100, 
+        max_length=100,
         help_text="Select from common models or enter a custom model name"
     )
     location = models.CharField(max_length=200)
@@ -71,16 +71,16 @@ class MeterDevice(models.Model):
         """Get all available meter models (predefined + custom ones from database)"""
         # Get predefined models
         predefined = [model[0] for model in cls.PREDEFINED_METER_MODELS]
-        
+
         # Get custom models from database (excluding predefined ones)
         custom_models = cls.objects.exclude(
             meter_model__in=predefined
         ).values_list('meter_model', flat=True).distinct()
-        
+
         # Combine and sort
         all_models = list(set(predefined + list(custom_models)))
         all_models.sort()
-        
+
         return [(model, model) for model in all_models]
 
     @classmethod
