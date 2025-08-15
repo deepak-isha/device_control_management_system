@@ -1,0 +1,8 @@
+{% extends "admin/base.html" %}
+
+{% block branding %}
+  {{ block.super }}
+  {% if dashboard_link %}
+    <a href="/" class="btn btn-outline-primary" style="margin-left: 20px;">Go to Dashboard</a>
+  {% endif %}
+{% endblock %}

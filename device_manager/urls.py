@@ -25,4 +25,7 @@ urlpatterns = [
 
     # API URLs
     path('api/', include(router.urls)),
+
+    # AJAX URLs
+    path('pi/test_connection/', views.test_pi_connection_ajax, name='test_pi_connection_ajax'),
 ]

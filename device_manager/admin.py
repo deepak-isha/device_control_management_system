@@ -2,21 +2,38 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.urls import reverse
 from django.utils.safestring import mark_safe
+from django.http import HttpResponseRedirect
 from .models import RaspberryPi, MeterDevice, SystemConfiguration, ConfigurationDeployment
-from .forms import MeterDeviceForm
+from .forms import MeterDeviceForm, RaspberryPiForm
+from .services import ConfigurationDeploymentService
+
+
+class DashboardLinkAdminMixin:
+    def changelist_view(self, request, extra_context=None):
+        if extra_context is None:
+            extra_context = {}
+        extra_context['dashboard_link'] = True
+        return super().changelist_view(request, extra_context=extra_context)
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        if extra_context is None:
+            extra_context = {}
+        extra_context['dashboard_link'] = True
+        return super().change_view(request, object_id, form_url, extra_context=extra_context)
 
 
 @admin.register(RaspberryPi)
-class RaspberryPiAdmin(admin.ModelAdmin):
+class RaspberryPiAdmin(DashboardLinkAdminMixin, admin.ModelAdmin):
+    form = RaspberryPiForm
     list_display = ['pi_name', 'pi_ip', 'location',
-                    'is_active', 'meter_count', 'last_updated']
-    list_filter = ['is_active', 'location', 'created_at']
+                    'ssh_status_indicator', 'meter_count', 'last_updated']
+    list_filter = ['location', 'created_at']
     search_fields = ['pi_name', 'pi_ip', 'location']
-    readonly_fields = ['last_updated', 'created_at']
+    readonly_fields = ['last_updated', 'created_at', 'is_active']
 
     fieldsets = (
         ('Basic Information', {
-            'fields': ('pi_name', 'pi_ip', 'location', 'is_active')
+            'fields': ('pi_name', 'pi_ip', 'location')
         }),
         ('SSH Configuration', {
             'fields': ('ssh_username', 'ssh_password', 'ssh_key_path', 'ssh_port', 'config_path'),
@@ -32,30 +49,63 @@ class RaspberryPiAdmin(admin.ModelAdmin):
         return obj.meters.filter(is_active=True).count()
     meter_count.short_description = 'Active Meters'
 
-    actions = ['activate_pis', 'deactivate_pis']
+    def ssh_status_indicator(self, obj):
+        color = '#28a745' if obj.ssh_status else '#dc3545'
+        title = 'SSH OK' if obj.ssh_status else 'SSH Failed'
+        return format_html(
+            '<div style="text-align:center;"><span title="{}" style="font-size:2em; text-decoration:none; display:inline-block; vertical-align:middle; color:{};">●</span></div>',
+            title, color)
+    ssh_status_indicator.short_description = 'SSH Status'
+    ssh_status_indicator.allow_tags = True
 
-    def activate_pis(self, request, queryset):
-        updated = queryset.update(is_active=True)
-        self.message_user(request, f'{updated} Raspberry Pis were activated.')
-    activate_pis.short_description = "Activate selected Raspberry Pis"
+    actions = []
 
-    def deactivate_pis(self, request, queryset):
-        updated = queryset.update(is_active=False)
-        self.message_user(
-            request, f'{updated} Raspberry Pis were deactivated.')
-    deactivate_pis.short_description = "Deactivate selected Raspberry Pis"
+    class Media:
+        # Add datalist for locations
+        js = ()
+        css = {
+            'all': ('admin/css/meter_device_admin.css',)
+        }
+
+    def render_change_form(self, request, context, *args, **kwargs):
+        # Add datalist for locations
+        locations = RaspberryPi.objects.exclude(location="").values_list('location', flat=True).distinct()
+        context['location_datalist'] = mark_safe(
+            '<datalist id="location_list">' +
+            ''.join([f'<option value="{loc}">{loc}</option>' for loc in locations]) +
+            '</datalist>'
+        )
+
+        return super().render_change_form(request, context, *args, **kwargs)
 
 
 @admin.register(MeterDevice)
-class MeterDeviceAdmin(admin.ModelAdmin):
+class MeterDeviceAdmin(DashboardLinkAdminMixin, admin.ModelAdmin):
     form = MeterDeviceForm
+
     list_display = ['meter_name', 'meter_model', 'meter_address',
-                    'raspberry_pi', 'location', 'is_active', 'last_updated']
+                    'raspberry_pi', 'location', 'active_toggle', 'last_updated', 'delete_meter']
+    def delete_meter(self, obj):
+        url = reverse('admin:device_manager_meterdevice_delete', args=[obj.pk])
+        return format_html(
+            '<a href="{}" title="Delete Meter" style="color:#dc3545; font-size:1.3em; text-decoration:none;" onclick="return confirm(\'Are you sure you want to delete this meter?\')">✖</a>', url)
+    delete_meter.short_description = 'Delete Meter'
+    delete_meter.allow_tags = True
+
+    def active_toggle(self, obj):
+        url = reverse('admin:toggle_meter_active', args=[obj.pk])
+        color = '#28a745' if obj.is_active else '#dc3545'
+        title = 'Deactivate' if obj.is_active else 'Activate'
+        return format_html(
+            '<div style="text-align:center;"><a href="{}" title="{}" style="font-size:2em; text-decoration:none; display:inline-block; vertical-align:middle;"><span style="color:{};">●</span></a></div>',
+            url, title, color)
+    active_toggle.short_description = 'Active'
+    active_toggle.allow_tags = True
     list_filter = ['meter_model', 'is_active',
                    'raspberry_pi__pi_name', 'created_at']
     search_fields = ['meter_name', 'meter_model',
                      'location', 'raspberry_pi__pi_name']
-    readonly_fields = ['last_updated', 'created_at']
+    readonly_fields = ['location', 'last_updated', 'created_at']
 
     fieldsets = (
         ('Meter Information', {
@@ -98,7 +148,7 @@ class MeterDeviceAdmin(admin.ModelAdmin):
 
         return super().render_change_form(request, context, *args, **kwargs)
 
-    actions = ['activate_meters', 'deactivate_meters']
+    actions = []
 
     def activate_meters(self, request, queryset):
         updated = queryset.update(is_active=True)
@@ -114,8 +164,8 @@ class MeterDeviceAdmin(admin.ModelAdmin):
 @admin.register(SystemConfiguration)
 class SystemConfigurationAdmin(admin.ModelAdmin):
     list_display = ['raspberry_pi', 'simulation_mode',
-                    'reading_interval', 'port', 'log_level', 'last_updated']
-    list_filter = ['simulation_mode', 'enable_mqtt', 'enable_rtc', 'log_level']
+                    'reading_interval', 'port', 'last_updated']
+    list_filter = ['simulation_mode', 'enable_mqtt', 'enable_rtc']
     search_fields = ['raspberry_pi__pi_name', 'raspberry_pi__pi_ip']
     readonly_fields = ['last_updated']
 
@@ -128,9 +178,6 @@ class SystemConfigurationAdmin(admin.ModelAdmin):
         }),
         ('Communication Settings', {
             'fields': ('enable_mqtt', 'enable_rtc')
-        }),
-        ('Logging', {
-            'fields': ('log_level',)
         }),
         ('Timestamps', {
             'fields': ('last_updated',),

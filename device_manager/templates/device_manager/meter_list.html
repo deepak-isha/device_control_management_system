@@ -48,11 +48,13 @@
                                 </td>
                                 <td><code>{{ meter.raspberry_pi.pi_ip }}</code></td>
                                 <td>
-                                    {% if meter.is_active %}
-                                        <span class="badge bg-success">Active</span>
-                                    {% else %}
-                                        <span class="badge bg-secondary">Inactive</span>
-                                    {% endif %}
+                                    <div style="text-align:center;">
+                                        {% if meter.is_active %}
+                                            <span style="font-size:2em; color:#28a745; vertical-align:middle;">●</span>
+                                        {% else %}
+                                            <span style="font-size:2em; color:#dc3545; vertical-align:middle;">●</span>
+                                        {% endif %}
+                                    </div>
                                 </td>
                                 <td>{{ meter.last_updated|date:"M d, H:i" }}</td>
                                 <td>

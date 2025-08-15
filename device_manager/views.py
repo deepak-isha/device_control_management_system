@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 import json
+from django.views.decorators.http import require_POST
 
 from .models import RaspberryPi, MeterDevice, SystemConfiguration, ConfigurationDeployment
 from .serializers import (
@@ -25,7 +26,7 @@ from .services import ConfigurationDeploymentService
 
 def dashboard(request):
     """Main dashboard view"""
-    pis = RaspberryPi.objects.filter(is_active=True)
+    pis = RaspberryPi.objects.all()  # Show all Pis, not just active
     total_meters = MeterDevice.objects.filter(is_active=True).count()
     recent_deployments = ConfigurationDeployment.objects.all()[:10]
 
@@ -296,3 +297,21 @@ def export_system_config(request, pi_id):
 
     except RaspberryPi.DoesNotExist:
         return JsonResponse({'error': 'Raspberry Pi not found'}, status=404)
+
+
+@csrf_exempt
+@require_POST
+def test_pi_connection_ajax(request):
+    """AJAX view to test Raspberry Pi connection"""
+    pi_id = request.POST.get('pi_id')
+    try:
+        pi = RaspberryPi.objects.get(id=pi_id)
+        service = ConfigurationDeploymentService()
+        ssh_ok, message = service.test_pi_connection(pi)
+        pi.ssh_status = ssh_ok
+        pi.save(update_fields=['ssh_status'])
+        return JsonResponse({'success': True, 'ssh_status': ssh_ok, 'message': message})
+    except RaspberryPi.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Raspberry Pi not found.'})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})

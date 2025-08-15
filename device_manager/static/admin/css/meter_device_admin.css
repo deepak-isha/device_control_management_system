@@ -72,3 +72,16 @@
 .legend-custom {
     color: #1976d2;
 }
+
+.meter-active-toggle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+}
+
+.meter-active-toggle span {
+    font-size: 2em;
+    line-height: 1;
+    vertical-align: middle;
+}

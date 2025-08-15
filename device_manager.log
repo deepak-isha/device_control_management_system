@@ -17,3 +17,33 @@ Connecting to 192.168.43.128 using password authentication
 Failed to deploy device_config.json to 192.168.43.128: Authentication failed.
 Connecting to 192.168.43.128 using password authentication
 Failed to deploy config.json to 192.168.43.128: Authentication failed.
+Connecting to 192.168.43.240 using password authentication
+Connecting to 192.168.43.128 using password authentication
+Successfully deployed device_config.json to 192.168.43.128
+Connecting to 192.168.43.128 using password authentication
+Successfully deployed config.json to 192.168.43.128
+Failed to deploy device_config.json to 192.168.43.240: [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond
+Connecting to 192.168.43.240 using password authentication
+Failed to deploy config.json to 192.168.43.240: [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed device_config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed device_config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed device_config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed device_config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed device_config.json to 192.168.43.188
+Connecting to 192.168.43.188 using password authentication
+Successfully deployed config.json to 192.168.43.188

@@ -21,6 +21,7 @@ class RaspberryPi(models.Model):
         default=22, help_text="SSH port number")
     config_path = models.CharField(max_length=200, default='/home/pi/meter_config',
                                    help_text="Path where config files are stored on Pi")
+    ssh_status = models.BooleanField(default=False, help_text="Last known SSH status (auto-updated)")
 
     last_updated = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -66,6 +67,26 @@ class MeterDevice(models.Model):
     def __str__(self):
         return f"{self.meter_name} - {self.meter_model} (Address: {self.meter_address})"
 
+        def clean(self):
+            from django.core.exceptions import ValidationError
+
+            # Only validate if RPI is set
+            if not self.raspberry_pi_id:
+                return
+            # Always set meter location to RPI location
+            self.location = self.raspberry_pi.location
+            # Also, check that no other meter with the same address exists for this Pi (already enforced by unique_together, but explicit check for clarity)
+            if MeterDevice.objects.exclude(pk=self.pk).filter(raspberry_pi=self.raspberry_pi, meter_address=self.meter_address).exists():
+                raise ValidationError(
+                    f"A meter with address {self.meter_address} already exists for this Raspberry Pi."
+                )
+
+        def save(self, *args, **kwargs):
+            # Always set meter location to RPI location before saving
+            if self.raspberry_pi:
+                self.location = self.raspberry_pi.location
+            super().save(*args, **kwargs)
+
     @classmethod
     def get_available_meter_models(cls):
         """Get all available meter models (predefined + custom ones from database)"""
@@ -106,15 +127,15 @@ class SystemConfiguration(models.Model):
     enable_rtc = models.BooleanField(
         default=True, help_text="Enable RTC for offline time keeping")
 
-    LOG_LEVELS = [
-        ('DEBUG', 'DEBUG'),
-        ('INFO', 'INFO'),
-        ('WARNING', 'WARNING'),
-        ('ERROR', 'ERROR'),
-        ('CRITICAL', 'CRITICAL'),
-    ]
-    log_level = models.CharField(
-        max_length=10, choices=LOG_LEVELS, default='INFO', help_text="Logging level")
+    # LOG_LEVELS = [
+    #     ('DEBUG', 'DEBUG'),
+    #     ('INFO', 'INFO'),
+    #     ('WARNING', 'WARNING'),
+    #     ('ERROR', 'ERROR'),
+    #     ('CRITICAL', 'CRITICAL'),
+    # ]
+    # log_level = models.CharField(
+    #     max_length=10, choices=LOG_LEVELS, default='INFO', help_text="Logging level")
     last_updated = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -132,8 +153,8 @@ class SystemConfiguration(models.Model):
             "INTER_DEVICE_DELAY": self.inter_device_delay,
             "PORT": self.port,
             "ENABLE_MQTT": self.enable_mqtt,
-            "ENABLE_RTC": self.enable_rtc,
-            "LOG_LEVEL": self.log_level
+            "ENABLE_RTC": self.enable_rtc
+            # "LOG_LEVEL": self.log_level  # Removed for now
         }
 
 

@@ -58,11 +58,13 @@
                             <tr>
                                 <td><strong>Status:</strong></td>
                                 <td>
-                                    {% if pi.is_active %}
-                                        <span class="badge bg-success">Active</span>
-                                    {% else %}
-                                        <span class="badge bg-secondary">Inactive</span>
-                                    {% endif %}
+                                    <span id="pi-status-indicator">
+                                        {% if pi.ssh_status %}
+                                            <span style="font-size:2em; color:#28a745; vertical-align:middle;">●</span>
+                                        {% else %}
+                                            <span style="font-size:2em; color:#dc3545; vertical-align:middle;">●</span>
+                                        {% endif %}
+                                    </span>
                                 </td>
                             </tr>
                             <tr>
@@ -127,7 +129,7 @@
                     </tr>
                     <tr>
                         <td><strong>Log Level:</strong></td>
-                        <td><span class="badge bg-info">{{ system_config.log_level }}</span></td>
+                        <!-- <td><span class="badge bg-info">{{ system_config.log_level }}</span></td> -->
                     </tr>
                 </table>
                 {% else %}
@@ -295,33 +297,32 @@ function deployConfig(piId, deploymentType) {
 }
 
 function testConnection(piId) {
-    const btn = event.target;
-    const originalText = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Testing...';
-    btn.disabled = true;
-    
-    fetch(`/api/pis/${piId}/test_connection/`, {
-        method: 'POST',
+    const btns = document.querySelectorAll('button[onclick^="testConnection"]');
+    btns.forEach(btn => btn.disabled = true);
+    fetch("/pi/test_connection/", {
+        method: "POST",
         headers: {
-            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
-            'Content-Type': 'application/json',
-        }
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `pi_id=${piId}`
     })
     .then(response => response.json())
     .then(data => {
-        if (data.success) {
-            alert('Connection successful!');
-        } else {
-            alert('Connection failed: ' + data.message);
+        // Always update the status indicator based on the response
+        const statusSpan = document.getElementById('pi-status-indicator');
+        if (statusSpan) {
+            if (data.ssh_status === true) {
+                statusSpan.innerHTML = '<span style="font-size:2em; color:#28a745; vertical-align:middle;">●</span>';
+            } else {
+                statusSpan.innerHTML = '<span style="font-size:2em; color:#dc3545; vertical-align:middle;">●</span>';
+            }
+        }
+        btns.forEach(btn => btn.disabled = false);
+        if (data.message) {
+            alert(data.message);
         }
     })
-    .catch(error => {
-        alert('Error testing connection: ' + error.message);
-    })
-    .finally(() => {
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-    });
+    .catch(() => { btns.forEach(btn => btn.disabled = false); alert('Connection test failed.'); });
 }
 
 function getStatus(piId) {
